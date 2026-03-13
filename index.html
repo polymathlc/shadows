@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Light and Shadow Simulator</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --text: #334155;
+            --accent: #e11d48;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            margin-bottom: 5px;
+            color: #0f172a;
+        }
+        p.subtitle {
+            margin-top: 0;
+            margin-bottom: 30px;
+            color: #64748b;
+        }
+        .simulator-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            max-width: 900px;
+            width: 100%;
+        }
+        .canvas-wrapper {
+            width: 100%;
+            background: #fff;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 15px;
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .control-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+        }
+        .conclusion {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fef2f2;
+            border-left: 5px solid var(--accent);
+            border-radius: 4px;
+            font-size: 1.1rem;
+        }
+        .conclusion strong {
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Interactive Shadow Simulator</h1>
+    <p class="subtitle">Move the sliders to change the positions of the light, object, and screen.</p>
+
+    <div class="simulator-container">
+        <div class="canvas-wrapper">
+            <svg viewBox="0 0 800 400" id="sim-canvas">
+                <defs>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5"
+                            markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#facc15" />
+                    </marker>
+                    <marker id="dist-arrow" viewBox="0 0 10 10" refX="5" refY="5"
+                            markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#e11d48" />
+                    </marker>
+                </defs>
+
+                <rect id="screen" x="700" y="50" width="10" height="300" fill="#cbd5e1" rx="2" />
+                <rect id="screen-base" x="680" y="350" width="50" height="10" fill="#94a3b8" rx="2" />
+                
+                <line id="top-ray" x1="100" y1="200" x2="700" y2="100" stroke="#facc15" stroke-width="2" marker-mid="url(#arrow)" />
+                <line id="bottom-ray" x1="100" y1="200" x2="700" y2="300" stroke="#facc15" stroke-width="2" marker-mid="url(#arrow)" />
+                
+                <line x1="50" y1="200" x2="750" y2="200" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,5" />
+
+                <ellipse id="shadow" cx="700" cy="200" rx="20" ry="100" fill="#0f172a" />
+
+                <text id="light-icon" x="100" y="200" font-size="40" text-anchor="middle" dominant-baseline="central">🔦</text>
+                
+                <text id="object-icon" x="400" y="200" font-size="50" text-anchor="middle" dominant-baseline="central">🍍</text>
+
+                <line id="dist-line" x1="400" y1="320" x2="700" y2="320" stroke="#e11d48" stroke-width="2" marker-start="url(#dist-arrow)" marker-end="url(#dist-arrow)" />
+                <text id="dist-label" x="550" y="345" fill="#e11d48" font-size="16" text-anchor="middle" font-weight="bold">Distance</text>
+            </svg>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="light-pos">
+                    <span>🔦 Light Position</span>
+                </label>
+                <input type="range" id="light-pos" min="50" max="600" value="100">
+            </div>
+            <div class="control-group">
+                <label for="object-pos">
+                    <span>🍍 Object Position</span>
+                </label>
+                <input type="range" id="object-pos" min="100" max="650" value="400">
+            </div>
+            <div class="control-group">
+                <label for="screen-pos">
+                    <span>⬜ Screen Position</span>
+                </label>
+                <input type="range" id="screen-pos" min="200" max="750" value="700">
+            </div>
+        </div>
+
+        <div class="conclusion" id="conclusion-text">
+            Adjust the sliders to see how the shadow size changes.
+        </div>
+    </div>
+
+    <script>
+        // Get DOM Elements
+        const lightPosSlider = document.getElementById('light-pos');
+        const objectPosSlider = document.getElementById('object-pos');
+        const screenPosSlider = document.getElementById('screen-pos');
+        
+        const lightIcon = document.getElementById('light-icon');
+        const objectIcon = document.getElementById('object-icon');
+        const screenRect = document.getElementById('screen');
+        const screenBase = document.getElementById('screen-base');
+        const shadowEl = document.getElementById('shadow');
+        
+        const topRay = document.getElementById('top-ray');
+        const bottomRay = document.getElementById('bottom-ray');
+        const distLine = document.getElementById('dist-line');
+        const distLabel = document.getElementById('dist-label');
+        const conclusionText = document.getElementById('conclusion-text');
+
+        // Constants for calculations
+        const centerY = 200;
+        const objectHeight = 50; // Approximated height of the object for ray calculation
+        const minGap = 40; // Minimum gap between elements to prevent overlaps
+
+        function updateSimulation() {
+            let L = parseInt(lightPosSlider.value);
+            let O = parseInt(objectPosSlider.value);
+            let S = parseInt(screenPosSlider.value);
+
+            // Enforce constraints so elements don't cross each other
+            if (L >= O - minGap) {
+                L = O - minGap;
+                lightPosSlider.value = L;
+            }
+            if (O >= S - minGap) {
+                O = S - minGap;
+                objectPosSlider.value = O;
+            }
+
+            // Update visual positions
+            lightIcon.setAttribute('x', L);
+            objectIcon.setAttribute('x', O);
+            screenRect.setAttribute('x', S - 5);
+            screenBase.setAttribute('x', S - 25);
+            shadowEl.setAttribute('cx', S - 5);
+
+            // Calculate Shadow Size using similar triangles
+            // Ratio = Distance from Light to Screen / Distance from Light to Object
+            const ratio = (S - L) / (O - L);
+            const shadowHeight = objectHeight * ratio;
+
+            // Apply calculated size to shadow ellipse (ry is half-height)
+            const shadowRy = Math.max(0, shadowHeight / 2);
+            shadowEl.setAttribute('ry', shadowRy);
+            
+            // For width, we add a slight scaling effect too
+            shadowEl.setAttribute('rx', 15 + (ratio * 3));
+
+            // Update Light Rays
+            topRay.setAttribute('x1', L);
+            topRay.setAttribute('y1', centerY);
+            topRay.setAttribute('x2', S);
+            topRay.setAttribute('y2', centerY - shadowRy);
+
+            bottomRay.setAttribute('x1', L);
+            bottomRay.setAttribute('y1', centerY);
+            bottomRay.setAttribute('x2', S);
+            bottomRay.setAttribute('y2', centerY + shadowRy);
+
+            // Position mid-markers for the arrows on the rays
+            topRay.setAttribute('marker-mid', `url(#arrow)`);
+            
+            // Update Distance Indicator between Object and Screen
+            distLine.setAttribute('x1', O + 15); // slightly offset from object center
+            distLine.setAttribute('x2', S - 15);
+            
+            const distCenter = O + ((S - O) / 2);
+            distLabel.setAttribute('x', distCenter);
+            
+            // Update Educational Conclusion Text
+            const objectToLight = O - L;
+            const shadowSizeText = shadowHeight > 100 ? "larger" : "smaller";
+
+            if (objectToLight < 150) {
+                conclusionText.innerHTML = `When the object is <strong>closer</strong> to the light source, it blocks more light, and the shadow becomes <strong>larger</strong>.`;
+            } else if (objectToLight > 300) {
+                conclusionText.innerHTML = `When the object is <strong>further away</strong> from the light source, it blocks less light, and the shadow becomes <strong>smaller</strong>.`;
+            } else {
+                conclusionText.innerHTML = `Move the object closer to the light source to see the shadow grow, or move the screen further back!`;
+            }
+        }
+
+        // Add event listeners to sliders
+        lightPosSlider.addEventListener('input', updateSimulation);
+        objectPosSlider.addEventListener('input', updateSimulation);
+        screenPosSlider.addEventListener('input', updateSimulation);
+
+        // Initialize on load
+        updateSimulation();
+    </script>
+</body>
+</html>
